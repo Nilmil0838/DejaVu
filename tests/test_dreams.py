@@ -42,8 +42,27 @@ def test_all_transitions_covers_every_state_action_pair(truth: Batch) -> None:
 
 
 def test_world_model_learns_the_environment(truth: Batch, trained_model: WorldModel) -> None:
-    assert model_accuracy(WorldModel(SIZE**2, 4), truth) < 0.5
+    untrained = WorldModel(SIZE**2, 4)
+    untrained.update(as_batch(truth))
+    assert model_accuracy(untrained, truth) < 0.5
     assert model_accuracy(trained_model, truth) == 1.0
+
+
+def test_predicted_rewards_are_values_seen_in_training(truth: Batch) -> None:
+    model = WorldModel(SIZE**2, 4)
+    with pytest.raises(RuntimeError):
+        model.predict(truth.obs, truth.actions)
+    seen = as_batch(truth)
+    steps_only = Batch(*(array[~truth.terminated] for array in seen))
+    model.update(steps_only)
+    assert set(model.predict(truth.obs, truth.actions).rewards) == {np.float32(-0.01)}
+    model.update(seen)
+    assert set(model.reward_values) == {np.float32(r) for r in (-0.01, 1.0, -1.0)}
+
+
+def test_too_many_distinct_rewards_are_rejected(truth: Batch) -> None:
+    with pytest.raises(ValueError):
+        WorldModel(SIZE**2, 4, max_rewards=2).update(as_batch(truth))
 
 
 def test_creating_a_model_leaves_the_global_rng_alone() -> None:
@@ -70,7 +89,7 @@ def test_dreams_are_connected_and_stop_at_terminal_states(
 
 def test_dream_accuracy_detects_wrong_dreams(truth: Batch) -> None:
     rewards = truth.rewards.copy()
-    rewards[: len(rewards) // 2] += 0.5
+    rewards[: len(rewards) // 2] += 0.02
     assert dream_accuracy(truth._replace(rewards=rewards), truth) == 0.5
 
 
@@ -78,7 +97,9 @@ def test_unsure_model_does_not_dream() -> None:
     agent = DQNAgent(SIZE**2, 4)
     starts = np.eye(SIZE**2, dtype=np.float32)
     config = NightConfig(min_confidence=0.99)
-    dreams = dream(agent, WorldModel(SIZE**2, 4), starts, config, np.random.default_rng(0))
+    model = WorldModel(SIZE**2, 4)
+    model.update(as_batch(all_transitions(small_env())))
+    dreams = dream(agent, model, starts, config, np.random.default_rng(0))
     assert len(dreams.transitions().actions) == 0
 
 

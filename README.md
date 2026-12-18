@@ -48,7 +48,8 @@ Dreaming beats the baseline on average, but not simply replaying real experience
 more often. Both night agents get the same number of training updates, so the
 replay agent shows how much of the gain comes from extra training alone.
 
-These are early numbers from 5 runs with the first dream settings. The final
+These are early numbers from 5 runs with the first dream settings, measured
+before a fix to how the world model predicts rewards. The final
 comparison will use 20 grids that were not used for tuning.
 
 ## Run it

@@ -11,7 +11,8 @@ from dejavu.env import GridWorldEnv
 from dejavu.replay_buffer import Batch
 from dejavu.world_model import WorldModel
 
-REWARD_TOLERANCE = 0.1
+# Must be well below the 0.01 step cost: errors that size change the best policy.
+REWARD_TOLERANCE = 0.001
 
 
 def all_transitions(env: GridWorldEnv) -> Batch:
