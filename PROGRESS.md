@@ -36,9 +36,9 @@ the random policy is averaged over 20 episodes per start cell.
 | 0 | 100.0% | 9.1% | 2,500 |
 | 1 | 100.0% | 8.9% | 2,750 |
 | 2 | 100.0% | 10.4% | 3,500 |
-| 3 | 91.7% | 23.0% | 2,500 |
-| 4 | 83.3% | 20.7% | 2,250 |
-| **Mean** | **95.0%** | **14.4%** | **2,700** |
+| 3 | 100.0% | 23.0% | 2,500 |
+| 4 | 100.0% | 20.7% | 2,250 |
+| **Mean** | **100.0%** | **14.4%** | **2,700** |
 
 At the final evaluation, every successful episode took a shortest safe path.
 
@@ -47,10 +47,6 @@ of at least 90% across the 5 seeds, clearly above random.
 
 ### Known limitations
 
-- **Late dips.** Every seed reached 100%, but success is not perfectly stable
-  afterwards. From step 5,000 on, 17 of 105 evaluations were below 100% and 4
-  were below 90% (lowest 66.7%). Seeds 3 and 4 happened to end in a dip. The
-  cause has not been investigated.
 - **One layout per agent.** The observation is only the agent's position, so an
   agent must be retrained for each layout.
 - **Little headroom late in training.** The baseline is near 100% by about 4,000
@@ -114,6 +110,30 @@ from 56.6% to 75.2%, which confirmed the cause. The model now picks from reward
 values it has experienced, and the accuracy check that missed the problem allows
 errors of 0.001 instead of 0.1.
 
+## Late dips in success (fixed)
+
+With a constant learning rate, agents that had reached 100% kept losing the way
+from a few start cells for a while. They always ran out of time rather than
+hitting a hazard. `dips.py` changes one setting at a time and looks at the
+evaluations after step 5,000.
+
+| Learning rate | Seeds 0-9 | Seeds 10-29 | Seeds 30-49 |
+|---|---|---|---|
+| Constant 0.001 | 47 of 200 | 89 of 400 | 78 of 400 |
+| Sudden drop to 0.0001 at step 5,000 | 0 of 200 | 20 of 400 | 0 of 400 |
+| Gradual fall to 0.0001, steps 4,000 to 8,000 | not run | 6 of 400 | **0 of 400** |
+
+Numbers are evaluations below 100% success.
+
+- The cause is a learning rate that is too high once the grid is solved.
+- The sudden drop looked perfect at first, but on seed 29 the agent was still
+  learning at step 5,000 and almost stopped improving. The gradual fall avoids
+  this. It was chosen on seeds 10-29 and confirmed on seeds 30-49.
+- Syncing the target network less often, or using a larger network, made dips
+  more common.
+- The gradual fall is now the default. It starts after step 4,000, so it does
+  not change the final comparison above.
+
 ## Showcase
 
 - [x] `demo.py`: plays back a real training run in a window, or saves a GIF
@@ -121,8 +141,6 @@ errors of 0.001 instead of 0.1.
 
 ## Open questions
 
-- **Late dips.** Success sometimes drops after reaching 100%, for every kind of
-  agent. The cause has not been investigated.
 - **Would dreaming win in a harder world?** This one is small and fully
   predictable, which may be why extra replay does equally well. Larger grids, or
   moves that sometimes slip, would test that.

@@ -5,7 +5,7 @@ import torch
 from dejavu.agent import DQNAgent
 from dejavu.env import MOVES, GridWorldEnv
 from dejavu.replay_buffer import ReplayBuffer
-from dejavu.training import TrainConfig, epsilon_at, evaluate, train
+from dejavu.training import TrainConfig, epsilon_at, evaluate, learning_rate_at, train
 
 
 def run(
@@ -38,6 +38,23 @@ def test_evaluate_scores_an_optimal_policy_perfectly() -> None:
     result = evaluate(env, optimal)
     assert result.success_rate == 1.0
     assert result.path_ratio == 1.0
+
+
+def test_learning_rate_schedule() -> None:
+    config = TrainConfig(lr_final=0.1, lr_decay_start=100, lr_decay_end=200)
+    rates = [learning_rate_at(s, 1.0, config) for s in (1, 100, 150, 200, 999)]
+    assert rates == pytest.approx([1.0, 1.0, 0.55, 0.1, 0.1])
+    assert learning_rate_at(999, 1.0, TrainConfig(lr_final=None)) == 1.0
+
+
+@pytest.mark.parametrize(("lr_final", "expected"), [(1e-4, 1e-4), (None, 1e-3)])
+def test_training_applies_the_learning_rate_schedule(
+    lr_final: float | None, expected: float
+) -> None:
+    config = TrainConfig(total_steps=60, lr_final=lr_final, lr_decay_start=20, lr_decay_end=40)
+    agent = DQNAgent(64, 4)
+    train(GridWorldEnv(), GridWorldEnv(), agent, ReplayBuffer(60, 64), config, 0)
+    assert agent.learning_rate == expected
 
 
 def test_training_is_reproducible() -> None:

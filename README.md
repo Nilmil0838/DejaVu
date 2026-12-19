@@ -83,4 +83,5 @@ python -m venv .venv
 
 Results are saved in `runs/`. Everything runs on a CPU.
 
-See the [project notes](PROGRESS.md) for per-run results and known limitations.
+See the [project notes](PROGRESS.md) for every experiment, including how settings
+were chosen and why trained agents used to forget parts of the grid.

@@ -48,6 +48,14 @@ class DQNAgent:
         with torch.no_grad():
             return int(self.q_net(torch.from_numpy(obs)).argmax())
 
+    @property
+    def learning_rate(self) -> float:
+        return self.optimizer.param_groups[0]["lr"]
+
+    def set_learning_rate(self, lr: float) -> None:
+        for group in self.optimizer.param_groups:
+            group["lr"] = lr
+
     def greedy_actions(self, obs: np.ndarray) -> np.ndarray:
         """Greedy actions for a batch of observations."""
         with torch.no_grad():

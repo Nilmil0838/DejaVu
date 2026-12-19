@@ -25,6 +25,12 @@ class TrainConfig:
     eps_end: float = 0.05
     eps_decay_steps: int = 4_000
     eval_every: int = 250
+    # The learning rate falls linearly to ``lr_final`` between these steps, because
+    # the initial rate keeps disturbing a solved policy (see dips.py). A sudden
+    # drop can stall agents that are still learning. None: constant rate.
+    lr_final: float | None = 1e-4
+    lr_decay_start: int = 4_000
+    lr_decay_end: int = 8_000
     day_length: int = 250  # Real steps between nights, if there are nights.
 
 
@@ -69,6 +75,16 @@ def epsilon_at(step: int, config: TrainConfig) -> float:
     return config.eps_start + fraction * (config.eps_end - config.eps_start)
 
 
+def learning_rate_at(step: int, initial: float, config: TrainConfig) -> float:
+    """Initial rate, then a linear fall to the final one."""
+    if config.lr_final is None or step <= config.lr_decay_start:
+        return initial
+    if step >= config.lr_decay_end:
+        return config.lr_final
+    fraction = (step - config.lr_decay_start) / (config.lr_decay_end - config.lr_decay_start)
+    return initial + fraction * (config.lr_final - initial)
+
+
 def train(
     env: GridWorldEnv,
     eval_env: GridWorldEnv,
@@ -88,6 +104,7 @@ def train(
         result = evaluate(eval_env, agent.act)
         history.append({"env_steps": step, **vars(result)})
 
+    initial_lr = agent.learning_rate
     record(0)
     obs, _ = env.reset(seed=seed)
     for step in range(1, config.total_steps + 1):
@@ -96,6 +113,7 @@ def train(
         buffer.add(obs, action, reward, next_obs, terminated)
         obs = env.reset()[0] if terminated or truncated else next_obs
 
+        agent.set_learning_rate(learning_rate_at(step, initial_lr, config))
         if step >= config.learning_starts and step % config.train_every == 0:
             agent.update(buffer.sample(config.batch_size))
         if night is not None and step % config.day_length == 0:
