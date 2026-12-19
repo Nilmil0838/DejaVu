@@ -19,14 +19,15 @@ class NightConfig:
     agent_updates: int = 250
     batch_size: int = 64
     model_updates: int = 500
-    n_dreams: int = 200
-    horizon: int = 10
+    # Dream settings chosen with sweep.py on development seeds 0-9.
+    n_dreams: int = 666
+    horizon: int = 3
     # Dreams explore more than the waking agent, to visit untried actions.
     epsilon: float = 0.5
     # A dream ends before the first step the model is less sure of than this.
     min_confidence: float = 0.8
     # Share of each dream-night batch drawn from real experience.
-    real_fraction: float = 0.0
+    real_fraction: float = 0.5
 
 
 class Dreams(NamedTuple):
