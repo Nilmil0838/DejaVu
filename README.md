@@ -51,9 +51,13 @@ that the gain comes from extra training at night, not from the dreams being
 imagined. The dreaming agent also has to train a world model, so it does more
 work in total.
 
-A likely reason for the tie is that this world is small and completely
-predictable, so replaying real steps already teaches the agent nearly everything
-a dream could. That has not been tested.
+The same thing happens on larger 12x12 grids, tested on another 20 layouts with
+10,000 real steps and no retuning: baseline 64.4%, dreaming 72.8%, extra replay
+73.5%.
+
+A likely reason for the tie is that this world is completely predictable, so
+replaying real steps already teaches the agent nearly everything a dream could.
+That has not been tested.
 
 ### The bug that made dreams useless
 

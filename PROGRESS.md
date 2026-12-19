@@ -62,7 +62,7 @@ of at least 90% across the 5 seeds, clearly above random.
 - [x] `compare.py`: baseline vs. extra replay vs. dreaming. The extra-replay arm
   makes the same number of agent updates as dreaming, but on real experience.
 
-All scores below are mean success over the first 4,000 real steps.
+Unless noted, scores below are mean success over the first 4,000 real steps.
 
 ### Final comparison (seeds 100-119, run once)
 
@@ -78,6 +78,26 @@ All scores below are mean success over the first 4,000 real steps.
   20 seeds. No clear difference.
 - The world model gets 94.7% of all possible moves right after 1,000 real steps
   and 99.7% after 4,000.
+
+### Larger grids (12x12, seeds 200-219, run once)
+
+22 walls, 11 hazards, a limit of 75 steps per episode and 10,000 real steps. The
+dream settings were kept from the 8x8 grids. Scores are mean success over all
+10,000 steps.
+
+| Agent | Mean success | Success at 10,000 steps | Median steps to 90% |
+|---|---|---|---|
+| Baseline | 64.4% | 97.9% | 4,250 |
+| Extra replay | 73.5% | 97.7% | 3,500 |
+| Dreaming | 72.8% | 98.2% | 3,625 |
+
+- Dreaming minus baseline: +8.4 points (95% CI +5.7 to +11.3), better on 19 of
+  20 seeds.
+- Dreaming minus extra replay: -0.7 points (95% CI -3.8 to +2.7), better on 9 of
+  20 seeds. No clear difference.
+
+Reproduce with
+`python compare.py --seeds 200-219 --size 12 --steps 10000 --workers 10 --out runs/large`.
 
 ### Choosing the settings (seeds 0-9)
 
@@ -141,6 +161,9 @@ Numbers are evaluations below 100% success.
 
 ## Open questions
 
-- **Would dreaming win in a harder world?** This one is small and fully
-  predictable, which may be why extra replay does equally well. Larger grids, or
-  moves that sometimes slip, would test that.
+- **Would dreaming win in a less predictable world?** Making the grid larger did
+  not help. Every move here has a certain outcome, which may be why extra replay
+  does equally well. Moves that sometimes slip would test that, but the world
+  model would then need to sample outcomes instead of picking the likeliest.
+- **Would dreaming win with more training per night?** Only one amount, 250
+  updates per night, has been tried.
