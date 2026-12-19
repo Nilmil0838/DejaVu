@@ -5,7 +5,7 @@ from imagined experience at night.
 
 By day, the agent moves through a grid, looking for a goal while avoiding
 hazards. At night, it trains a neural network to predict how that world behaves,
-then practises inside the network's predictions. The question is whether those
+then practices inside the network's predictions. The question is whether those
 dreams help it learn from less real experience.
 
 ![The agent exploring the real grid by day and dreaming at night, with its success rate rising](docs/demo.gif)
