@@ -82,7 +82,7 @@ python -m venv .venv
 .venv\Scripts\python demo.py         # watch an agent learn and dream
 .venv\Scripts\python -m pytest       # run the tests
 .venv\Scripts\python train.py        # train the agent without dreaming
-.venv\Scripts\python compare.py      # compare all three agents (about 2 minutes)
+.venv\Scripts\python compare.py      # compare all three agents (takes a few minutes)
 ```
 
 Results are saved in `runs/`. Everything runs on a CPU.
