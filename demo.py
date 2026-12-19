@@ -21,6 +21,7 @@ import torch
 from dejavu.dreams import NightConfig
 from dejavu.env import GridWorldEnv
 from dejavu.recording import DayRecord, record_training
+from dejavu.training import TrainConfig
 
 
 def records(seed: int, days: int) -> Iterator[DayRecord]:
@@ -67,7 +68,7 @@ def main() -> None:
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption("DejaVu")
     clock = pygame.time.Clock()
-    day_length = 250
+    day_length = TrainConfig().day_length
     renderer = Renderer(
         GridWorldEnv(layout_seed=args.seed).grid,
         args.days,
