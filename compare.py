@@ -7,7 +7,8 @@ dream     nights of the same number of updates on imagined experience
 Primary metric: mean success rate over all evaluations in the first
 ``--steps`` real environment steps (higher means faster learning).
 
-Example: python compare.py --seeds 100-119
+python compare.py --seeds 100-119
+python compare.py --seeds 200-219 --size 12 --steps 10000 --out runs/large
 """
 
 from __future__ import annotations
@@ -40,11 +41,26 @@ COLORS = {"baseline": "#257de0", "replay": "#f47230", "dream": "#00b894"}
 LABELS = {"baseline": "Baseline", "replay": "Extra replay", "dream": "Dreaming"}
 
 
-def run(job: tuple[str, int], config: TrainConfig, night_config: NightConfig) -> list[dict]:
+def grid_settings(size: int) -> dict[str, int]:
+    """Scale the default 8x8 grid, keeping the density of walls and hazards."""
+    area = size * size / 64
+    return {
+        "size": size,
+        "n_walls": round(10 * area),
+        "n_hazards": round(5 * area),
+        "max_steps": round(50 * size / 8),
+    }
+
+
+def run(
+    job: tuple[str, int], config: TrainConfig, night_config: NightConfig, size: int = 8
+) -> list[dict]:
     """Train one arm on one seed; the seed also selects the layout."""
     arm, seed = job
     torch.set_num_threads(1)
-    env, eval_env = GridWorldEnv(layout_seed=seed), GridWorldEnv(layout_seed=seed)
+    env, eval_env, truth_env = (
+        GridWorldEnv(layout_seed=seed, **grid_settings(size)) for _ in range(3)
+    )
     obs_dim = env.observation_space.shape[0]
     agent = DQNAgent(obs_dim, int(env.action_space.n), seed=seed)
     buffer = ReplayBuffer(config.buffer_capacity, obs_dim, seed=seed)
@@ -52,7 +68,7 @@ def run(job: tuple[str, int], config: TrainConfig, night_config: NightConfig) ->
     callback = None
     if arm != "baseline":
         night = Night(arm, agent, buffer, night_config, seed)
-        truth = all_transitions(GridWorldEnv(layout_seed=seed))
+        truth = all_transitions(truth_env)
 
         def callback() -> None:
             night()
@@ -140,19 +156,21 @@ def main() -> None:
     )
     parser.add_argument("--seeds", type=parse_seeds, default=parse_seeds("100-119"))
     parser.add_argument("--steps", type=int, default=4_000)
+    parser.add_argument("--size", type=int, default=8, help="grid width and height")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--out", type=Path, default=Path("runs/compare"))
     for name, value in asdict(NightConfig()).items():
         parser.add_argument(f"--{name.replace('_', '-')}", type=type(value), default=value)
     args = parser.parse_args()
 
-    config = TrainConfig(total_steps=args.steps)
+    # Exploration fades over the whole run, and the learning rate stays constant.
+    config = TrainConfig(total_steps=args.steps, eps_decay_steps=args.steps, lr_final=None)
     night_config = replace(
         NightConfig(), **{name: getattr(args, name) for name in asdict(NightConfig())}
     )
     jobs = [(arm, seed) for arm in ARMS for seed in args.seeds]
     with ProcessPoolExecutor(args.workers) as pool:
-        job = partial(run, config=config, night_config=night_config)
+        job = partial(run, config=config, night_config=night_config, size=args.size)
         results = list(pool.map(job, jobs))
 
     steps = np.array([row["env_steps"] for row in results[0]])
@@ -177,6 +195,7 @@ def main() -> None:
     }
     summary["final_agent_updates"] = updates
     summary["seeds"] = args.seeds
+    summary["grid"] = grid_settings(args.size)
     summary["train_config"] = asdict(config)
     summary["night_config"] = asdict(night_config)
 
