@@ -83,7 +83,7 @@ def main() -> None:
 
             if args.gif_days is None or frame.record.day in args.gif_days:
                 image = Image.frombytes("RGB", (WIDTH, HEIGHT), pygame.image.tostring(screen, "RGB"))
-                images.append(image.resize((WIDTH * 4 // 5, HEIGHT * 4 // 5)).quantize(64))
+                images.append(image.resize((WIDTH * 4 // 5, HEIGHT * 4 // 5)).quantize(128))
             return True
         pygame.display.flip()
         paused = False

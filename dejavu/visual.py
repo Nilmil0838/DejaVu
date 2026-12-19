@@ -161,5 +161,6 @@ class Renderer:
             pygame.draw.circle(surface, theme.accent, points[-1], 5)
             label = self.small.render(f"{self.history[-1]:.0%}", True, theme.text)
             x = min(points[-1][0] - label.get_width() // 2, WIDTH - label.get_width() - 4)
-            surface.blit(label, (x, points[-1][1] - 26))
+            below = self.history[-1] > 0.85  # Keep clear of the chart title.
+            surface.blit(label, (x, points[-1][1] + (10 if below else -26)))
         self._text(surface, self.small, "Greedy policy, tested from every start cell", theme.muted, 432)
