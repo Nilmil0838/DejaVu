@@ -9,8 +9,8 @@ from imagined experience at night.
 - [x] `dejavu/replay_buffer.py`: seeded, fixed-size uniform replay
 - [x] `dejavu/agent.py`: Double DQN with target network and save/load
 - [x] `dejavu/training.py`, `train.py`: training, evaluation, CSV/JSON/plot output
-- [x] `tests/`: 43 tests, all passing
-- [x] Baseline trained on 5 seeds
+- [x] `tests/`: unit tests for every part
+- [x] Baseline trained on 5 seeds ([learning curve](docs/learning_curve.png))
 
 ### Run it
 
@@ -56,88 +56,73 @@ of at least 90% across the 5 seeds, clearly above random.
 - **Little headroom late in training.** The baseline is near 100% by about 4,000
   steps, so any benefit from dreaming has to show up before then.
 
-## Dreaming: world model and dreams (in progress, paused at a checkpoint)
-
-### Completed
+## Dreaming: world model and dreams
 
 - [x] `dejavu/world_model.py`: predicts next state, reward and termination
 - [x] `dejavu/dreams.py`: dream generation, separate dream buffer, night phase,
-  optional mixing of real and dreamed experience
+  mixing of real and dreamed experience
 - [x] `dejavu/model_eval.py`: checks the model and dreams against the true grid
+- [x] `sweep.py`: tries 12 dream settings on development seeds 0-9
 - [x] `compare.py`: baseline vs. extra replay vs. dreaming. The extra-replay arm
   makes the same number of agent updates as dreaming, but on real experience.
-- [x] `sweep.py`: tries 12 dream settings on development seeds 0-9
-- [x] First settings sweep, with the original world model
-- [x] Found and fixed the reward bug described below
 
-### Current status
+All scores below are mean success over the first 4,000 real steps.
 
-- All 55 tests pass with the reward fix.
-- The reward fix has **not** been measured in training yet. The sweep that would
-  have measured it was stopped before it produced any results.
-- `NightConfig` defaults (horizon 10, epsilon 0.5, no real data) are the first
-  guess, not chosen settings.
-- The 20 final seeds (100-119) have not been used.
-- The results in `README.md` are from before the reward fix.
+### Final comparison (seeds 100-119, run once)
 
-### Experimental results
-
-All numbers are mean success over the first 4,000 real steps, on development
-seeds only, with the world model **before** the reward fix.
-
-First run, seeds 0-4, default settings: baseline 55.6%, dreaming 64.4%, extra
-replay 75.1%.
-
-Sweep, seeds 0-9. Baseline 59.0%, extra replay 75.2%. Dreaming:
-
-| Dream length | Random actions | All dreams | Half real data |
+| Agent | Mean success | Success at 4,000 steps | Median steps to 90% |
 |---|---|---|---|
-| 1 step | 50% | 58.3% | 61.9% |
-| 1 step | 100% | 56.6% | 63.8% |
-| 3 steps | 50% | 56.9% | 62.9% |
-| 3 steps | 100% | 53.6% | **70.3%** |
-| 10 steps | 50% | 60.1% | 63.8% |
-| 10 steps | 100% | 60.4% | 64.1% |
+| Baseline | 57.1% | 97.9% | 2,750 |
+| Extra replay | 72.6% | 94.9% | 1,750 |
+| Dreaming | 71.5% | 94.9% | 1,500 |
 
-No setting beat extra replay.
+- Dreaming minus baseline: +14.5 points (95% CI +11.1 to +17.8), better on 19 of
+  20 seeds.
+- Dreaming minus extra replay: -1.0 points (95% CI -5.2 to +2.7), better on 8 of
+  20 seeds. No clear difference.
+- The world model gets 94.7% of all possible moves right after 1,000 real steps
+  and 99.7% after 4,000.
 
-Diagnostic, seeds 0-9, 100% random actions. The last two columns use true
-answers from the grid, so they show what a better model could reach. They are
-not results for the dreaming agent.
+### Choosing the settings (seeds 0-9)
 
-| Dreams | Learned model | True rewards | True everything |
-|---|---|---|---|
-| 1 step, all dreams | 56.6% | 75.2% | 75.9% |
-| 3 steps, half real data | 70.3% | 77.4% | 79.1% |
+Baseline 59.0%, extra replay 75.2%. Dreaming, before and after the reward fix:
 
-Even a perfect model was only slightly ahead of extra replay here, so dreaming
-may end up matching replay rather than clearly beating it.
+| Dream length | Random actions | Real data | Before fix | After fix |
+|---|---|---|---|---|
+| 1 step | 50% | none | 58.3% | 72.9% |
+| 1 step | 50% | half | 61.9% | 74.2% |
+| 1 step | 100% | none | 56.6% | 70.6% |
+| 1 step | 100% | half | 63.8% | 75.4% |
+| 3 steps | 50% | none | 56.9% | 71.9% |
+| **3 steps** | **50%** | **half** | 62.9% | **76.6%** |
+| 3 steps | 100% | none | 53.6% | 73.7% |
+| 3 steps | 100% | half | 70.3% | 74.3% |
+| 10 steps | 50% | none | 60.1% | 74.6% |
+| 10 steps | 50% | half | 63.8% | 75.0% |
+| 10 steps | 100% | none | 60.4% | 72.9% |
+| 10 steps | 100% | half | 64.1% | 75.5% |
 
-### Bugs and open issues
+The bold setting is now the default. The differences between settings after the
+fix are small compared with the noise between seeds.
 
-- **Fixed, effect not yet measured: imaginary rewards.** The model estimated
-  rewards as arbitrary numbers. Ordinary steps cost 0.01, but the model often
-  predicted a small gain, so the agent learned to wander in its dreams. It now
-  picks from reward values it has experienced. The old accuracy check allowed
-  errors of 0.1 and missed this; it now allows 0.001.
-- **Open: late dips in the baseline.** See the limitations above. Some night
-  agents also ended below 100%. The cause has not been investigated.
-- **Open: occasional drop in world model accuracy.** In the first run, average
-  accuracy fell from 99% to 94% at step 3,000, then recovered. The cause has not
-  been investigated.
-- **Outdated: accuracy figures from before the fix** used the looser check, so
-  they are not comparable with new ones.
+### The reward bug
 
-### Next steps
+The model estimated rewards as arbitrary numbers. Ordinary steps cost 0.01, but
+the model often predicted a small gain, so the agent learned to wander in its
+dreams. Supplying the true rewards to the same dreams raised one-step dreaming
+from 56.6% to 75.2%, which confirmed the cause. The model now picks from reward
+values it has experienced, and the accuracy check that missed the problem allows
+errors of 0.001 instead of 0.1.
 
-1. Run `.venv\Scripts\python sweep.py` (about 10 minutes). Baseline and extra
-   replay should come out at 59.0% and 75.2% again, since the fix does not affect
-   them.
-2. Set the `NightConfig` defaults in `dejavu/dreams.py` to the best dream
-   setting. `sweep.py` uses 2,000 dreamed steps per night, so `n_dreams` must be
-   2,000 divided by the horizon. Run the tests again.
-3. Run `.venv\Scripts\python compare.py` once. It uses seeds 100-119 by default.
-   Report the result whichever way it goes, and do not tune on those seeds.
-4. Update this file and the preliminary results in `README.md`.
-5. Get approval to commit and push.
-6. Then start the showcase stage: the Pygame demo, experiments and documentation.
+## Showcase
+
+- [x] `demo.py`: plays back a real training run in a window, or saves a GIF
+- [x] README with the final results
+
+## Open questions
+
+- **Late dips.** Success sometimes drops after reaching 100%, for every kind of
+  agent. The cause has not been investigated.
+- **Would dreaming win in a harder world?** This one is small and fully
+  predictable, which may be why extra replay does equally well. Larger grids, or
+  moves that sometimes slip, would test that.

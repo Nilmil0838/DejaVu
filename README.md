@@ -8,8 +8,13 @@ hazards. At night, it trains a neural network to predict how that world behaves,
 then practises inside the network's predictions. The question is whether those
 dreams help it learn from less real experience.
 
-**Status:** in progress. The agent, world model and dreams work. The final
-comparison and a visual demo are still to come.
+![The agent exploring the real grid by day and dreaming at night, with its success rate rising](docs/demo.gif)
+
+*A real training run on one grid: days 1, 2, 4, 8 and 16, showing a sample of
+each day's steps and dreams.*
+
+**The short answer:** dreaming helps the agent learn faster, but no more than
+replaying real experience the same number of times.
 
 ## How it works
 
@@ -23,34 +28,44 @@ comparison and a visual demo are still to come.
 
 A dream stops when the world model becomes too unsure of what happens next.
 
-## Results so far
+## Results
 
-### Without dreaming
+Three agents, each trained on the same 20 grids. None of these grids were used
+to choose settings.
 
-After 10,000 real steps, the agent reaches the goal from **95.0%** of start
-positions, averaged over 5 runs on different grids. Random moves manage
-**14.4%**.
+| Agent | Average success, first 4,000 steps | Steps to reach 90% (median) |
+|---|---|---|
+| Baseline, no nights | 57.1% | 2,750 |
+| Dreaming at night | 71.5% | 1,500 |
+| Replaying real experience at night | 72.6% | 1,750 |
 
-![Success rate rising to nearly 100% over 10,000 real steps, with occasional dips](docs/learning_curve.png)
+![Dreaming and extra replay rise together, well ahead of the baseline](docs/comparison.png)
 
-### With dreaming (preliminary)
+- **Dreaming beats the baseline** by 14.5 points (95% confidence interval 11.1 to
+  17.8), and on 19 of 20 grids.
+- **Dreaming ties with extra replay.** The difference is -1.0 points, with a
+  confidence interval of -5.2 to +2.7, so neither is clearly better.
 
-Average success rate over the first 4,000 real steps, where higher means faster
-learning:
+Both night agents get the same number of training updates. Comparing them shows
+that the gain comes from extra training at night, not from the dreams being
+imagined. The dreaming agent also has to train a world model, so it does more
+work in total.
 
-| Agent | Average success |
-|---|---|
-| Baseline, no nights | 55.6% |
-| Dreaming at night | 64.4% |
-| Replaying real experience at night | **75.1%** |
+A likely reason for the tie is that this world is small and completely
+predictable, so replaying real steps already teaches the agent nearly everything
+a dream could. That has not been tested.
 
-Dreaming beats the baseline on average, but not simply replaying real experience
-more often. Both night agents get the same number of training updates, so the
-replay agent shows how much of the gain comes from extra training alone.
+### The bug that made dreams useless
 
-These are early numbers from 5 runs with the first dream settings, measured
-before a fix to how the world model predicts rewards. The final
-comparison will use 20 grids that were not used for tuning.
+At first, dreaming was far behind extra replay, even though the world model
+seemed about 98% accurate. Ordinary steps cost 0.01, but the model often
+predicted that they earned a little. The agent learned to wander around in its
+dreams collecting rewards that did not exist. The accuracy check was too loose
+to notice.
+
+The model now picks from reward values it has actually seen. On the 10
+development grids, the best dream setting went from 70.3% to 76.6%, and the
+weakest from 53.6% to 70.6%.
 
 ## Run it
 
@@ -60,9 +75,10 @@ Requires Python 3.10. These commands are for Windows; on macOS or Linux, use
 ```
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python demo.py         # watch an agent learn and dream
 .venv\Scripts\python -m pytest       # run the tests
 .venv\Scripts\python train.py        # train the agent without dreaming
-.venv\Scripts\python compare.py      # compare all three agents
+.venv\Scripts\python compare.py      # compare all three agents (about 2 minutes)
 ```
 
 Results are saved in `runs/`. Everything runs on a CPU.
