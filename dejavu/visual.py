@@ -140,7 +140,7 @@ class Renderer:
         self._text(surface, self.font, "Success rate after each night", theme.text, 170)
         self._draw_chart(surface, theme)
 
-        for i, line in enumerate(("Ring: goal     Cross: hazard     Grey: wall", self.dreams_note)):
+        for i, line in enumerate(("Ring: goal     Cross: hazard     Gray: wall", self.dreams_note)):
             self._text(surface, self.small, line, theme.muted, 480 + 24 * i)
 
     def _draw_chart(self, surface: pygame.Surface, theme: Theme) -> None:
