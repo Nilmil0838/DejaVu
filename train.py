@@ -28,7 +28,7 @@ RANDOM_REPEATS = 20
 
 
 def run_seed(seed: int, config: TrainConfig, out_dir: Path) -> tuple[list[dict], dict]:
-    """Train one agent; the seed also selects the grid layout."""
+    """Train one agent. The seed picks the grid layout too."""
     env = GridWorldEnv(layout_seed=seed)
     eval_env = GridWorldEnv(layout_seed=seed)
     obs_dim = env.observation_space.shape[0]
