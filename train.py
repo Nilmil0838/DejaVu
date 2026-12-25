@@ -82,7 +82,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("runs/baseline"))
     args = parser.parse_args()
 
-    torch.set_num_threads(1)  # Faster than multithreading for networks this small.
+    torch.set_num_threads(1)  # one thread is honestly faster for nets this tiny
     config = TrainConfig(total_steps=args.steps)
     args.out.mkdir(parents=True, exist_ok=True)
 
